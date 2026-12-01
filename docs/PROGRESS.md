@@ -32,14 +32,15 @@ This file is the shared status record for the human developer, ChatGPT, and Anti
 - [x] All 5 tables verified in PostgreSQL: `users`, `projects`, `project_members`, `tasks`, `alembic_version`.
 - [x] Phase 3 authentication implemented (`POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, Argon2 hashing, JWT + `revoked_tokens` invalidation, Alembic migration `0002_add_revoked_tokens`).
 - [x] Phase 3 Pytest suite passed (`13 passed`).
+- [x] Phase 4 centralized PBAC engine implemented (`backend/app/policies/`: `authorize(user, action, resource)`, `PolicyAction`, `AuthorizationError` mapped to HTTP `403`, covering all 7 assignment policies + `project.manage_members`).
+- [x] Full backend Pytest suite passed (`30 passed`, including 14 PBAC allow/deny/edge-case tests in `backend/tests/test_policies.py`).
 
 ## Current phase
-**Phase 3 complete — Ready for Phase 4 (Central PBAC engine)**
+**Phase 4 complete — Ready for Phase 5 (Projects and membership)**
 
 ## Immediate next actions
-1. Run `alembic upgrade head` in `backend/` against Docker PostgreSQL to apply `0002_add_revoked_tokens`.
-2. Review and commit Phase 3 after approval.
-3. Start Phase 4 (Central PBAC engine: `authorize(user, action, resource)` and all seven policy unit tests).
+1. Review and commit Phase 4 after approval.
+2. Start Phase 5 (Projects and membership APIs, enforcing PBAC via `authorize(...)`).
 
 ## Not yet completed
 - [x] Backend Python environment.
@@ -47,7 +48,7 @@ This file is the shared status record for the human developer, ChatGPT, and Anti
 - [x] PostgreSQL configuration.
 - [x] SQLAlchemy models and Alembic migrations.
 - [x] Authentication.
-- [ ] PBAC engine and policy tests.
+- [x] PBAC engine and policy tests.
 - [ ] Project/member APIs.
 - [ ] Task APIs.
 - [ ] Dashboard APIs.
