@@ -23,18 +23,20 @@ This file is the shared status record for the human developer, ChatGPT, and Anti
 - [x] Initial push succeeded; local `main` tracks `origin/main`.
 - [x] Context pack (`GEMINI.md`, `AGENTS.md`, `docs/`) added and committed (`2afb088`).
 - [x] Domain rules and architecture decisions confirmed and documented.
+- [x] Phase 1 backend foundation implemented (`backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/main.py`, `backend/tests/test_health.py`, `.env.example`).
+- [x] Phase 1 dependencies installed in `backend/.venv` and Pytest suite passed (`3 passed`).
 
 ## Current phase
-**Phase 0 complete — Ready for Phase 1 (Backend foundation)**
+**Phase 1 complete — Ready for review before commit and Phase 2**
 
 ## Immediate next actions
-1. Review and approve the updated documentation (`docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/TESTING_AND_ACCEPTANCE.md`, `docs/PROGRESS.md`, `docs/IMPLEMENTATION_PLAN.md`).
-2. Commit the documentation updates.
-3. Start Phase 1 (Backend foundation: `requirements.txt`, `config.py`, `.env.example`, minimal FastAPI app with `/health`, and initial Pytest test).
+1. Review the Phase 1 changes and Git diff.
+2. Commit the Phase 1 backend foundation after review and approval.
+3. Start Phase 2 (Database foundation: PostgreSQL in Docker Compose, SQLAlchemy 2.x base/session/models, and Alembic migrations).
 
 ## Not yet completed
-- [ ] Backend Python environment.
-- [ ] FastAPI application.
+- [x] Backend Python environment.
+- [x] FastAPI application.
 - [ ] PostgreSQL configuration.
 - [ ] SQLAlchemy models and Alembic migrations.
 - [ ] Authentication.
