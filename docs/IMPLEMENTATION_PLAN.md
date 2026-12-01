@@ -9,8 +9,8 @@ Follow the phases in order. Do not start a later phase while the current phase h
 - [x] Create `.gitignore`.
 - [x] Commit initial `.gitignore`.
 - [x] Push `main` to GitHub.
-- [ ] Add this context pack to the repository.
-- [ ] Verify clean Git status after adding documents.
+- [x] Add this context pack to the repository.
+- [x] Verify clean Git status after adding documents.
 
 ## Phase 1 — Backend foundation
 - Create Python virtual environment.
@@ -21,9 +21,9 @@ Follow the phases in order. Do not start a later phase while the current phase h
 - Confirm app starts and tests pass.
 
 ## Phase 2 — Database foundation
-- Configure PostgreSQL connection.
-- Add SQLAlchemy 2.x base/session setup.
-- Add User, Project, ProjectMember, and Task models.
+- Configure PostgreSQL in Docker via Docker Compose (mandatory).
+- Add SQLAlchemy 2.x base/session setup with timezone-aware UTC timestamps.
+- Add User, Project (no status field), ProjectMember, and Task models (`Todo`/`In Progress`/`Completed`, `Low`/`Medium`/`High`, optional `due_date`).
 - Configure Alembic.
 - Generate and apply initial migration.
 - Test database connectivity and constraints.
@@ -45,23 +45,23 @@ Follow the phases in order. Do not start a later phase while the current phase h
 ## Phase 5 — Projects and membership
 - Create/list/view/update/delete projects.
 - Automatically add owner as member.
-- Add/list/remove members according to documented assumptions.
-- Ensure non-members cannot view project details.
+- Add/list/remove members: only owner manages members; owner cannot remove themselves; block removal with `409` if assigned tasks exist.
+- Ensure only members can view project details and tasks (`403` for non-members).
 - Tests for ownership and membership boundaries.
 
 ## Phase 6 — Tasks
 - Create/list/view/update/delete tasks.
 - Validate project membership and assignee membership.
-- Implement status/priority validation.
+- Implement status (`Todo`, `In Progress`, `Completed`), priority (`Low`, `Medium`, `High`), and optional `due_date` validation.
 - Implement search, filters, and pagination.
-- Enforce task update/delete/completion PBAC policies.
+- Enforce task update/delete/completion PBAC policies (`Completed` requires assignee, non-empty `title` and `description`, and creator or assignee actor).
 - Tests for all allowed/denied paths and task state transitions.
 
 ## Phase 7 — Dashboard
 - Implement counts for visible projects and their tasks.
-- Define active/completed/pending calculations.
+- Derive active projects from tasks (at least one task not `Completed`; projects with no tasks or all tasks `Completed` are inactive).
 - Ensure counts respect the authenticated user's project visibility.
-- Add tests for empty data and mixed task states.
+- Add tests for empty data, no-task projects, and mixed task states.
 
 ## Phase 8 — Frontend foundation and flows
 - Create React + Vite app.
