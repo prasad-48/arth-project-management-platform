@@ -34,13 +34,15 @@ This file is the shared status record for the human developer, ChatGPT, and Anti
 - [x] Phase 3 Pytest suite passed (`13 passed`).
 - [x] Phase 4 centralized PBAC engine implemented (`backend/app/policies/`: `authorize(user, action, resource)`, `PolicyAction`, `AuthorizationError` mapped to HTTP `403`, covering all 7 assignment policies + `project.manage_members`).
 - [x] Full backend Pytest suite passed (`30 passed`, including 14 PBAC allow/deny/edge-case tests in `backend/tests/test_policies.py`).
+- [x] Phase 5 project and membership APIs implemented (`POST/GET /api/projects`, `GET/PATCH/DELETE /api/projects/{id}`, `POST /api/projects/{id}/members`, `DELETE /api/projects/{id}/members/{user_id}`), enforcing PBAC via `authorize(...)` and `409` conflict rules.
+- [x] Full backend Pytest suite passed (`36 passed`, including 5 project/member API test suites in `backend/tests/test_projects.py`).
 
 ## Current phase
-**Phase 4 complete — Ready for Phase 5 (Projects and membership)**
+**Phase 5 complete — Ready for Phase 6 (Tasks)**
 
 ## Immediate next actions
-1. Review and commit Phase 4 after approval.
-2. Start Phase 5 (Projects and membership APIs, enforcing PBAC via `authorize(...)`).
+1. Review and commit Phase 5 after approval.
+2. Start Phase 6 (Task APIs: create/list/view/update/delete, assignee membership validation, search/filters/pagination, and task PBAC).
 
 ## Not yet completed
 - [x] Backend Python environment.
@@ -49,7 +51,7 @@ This file is the shared status record for the human developer, ChatGPT, and Anti
 - [x] SQLAlchemy models and Alembic migrations.
 - [x] Authentication.
 - [x] PBAC engine and policy tests.
-- [ ] Project/member APIs.
+- [x] Project/member APIs.
 - [ ] Task APIs.
 - [ ] Dashboard APIs.
 - [ ] React frontend.
