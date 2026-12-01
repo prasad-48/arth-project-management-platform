@@ -25,20 +25,24 @@ This file is the shared status record for the human developer, ChatGPT, and Anti
 - [x] Domain rules and architecture decisions confirmed and documented.
 - [x] Phase 1 backend foundation implemented (`backend/requirements.txt`, `backend/app/core/config.py`, `backend/app/main.py`, `backend/tests/test_health.py`, `.env.example`).
 - [x] Phase 1 dependencies installed in `backend/.venv` and Pytest suite passed (`3 passed`).
+- [x] Phase 2 database foundation implemented (`docker-compose.yml`, SQLAlchemy 2.x `Base`/`UTCDateTime`/session, `User`/`Project`/`ProjectMember`/`Task` models, Alembic `0001_initial_schema` migration, and `backend/tests/test_models.py`).
+- [x] Phase 2 Pytest suite passed (`7 passed`).
+- [x] PostgreSQL 16 running in Docker (`docker-compose.yml`).
+- [x] Alembic migration (`0001_initial_schema`) succeeded against PostgreSQL.
+- [x] All 5 tables verified in PostgreSQL: `users`, `projects`, `project_members`, `tasks`, `alembic_version`.
 
 ## Current phase
-**Phase 1 complete — Ready for review before commit and Phase 2**
+**Phase 2 complete — Ready for Phase 3 (Authentication)**
 
 ## Immediate next actions
-1. Review the Phase 1 changes and Git diff.
-2. Commit the Phase 1 backend foundation after review and approval.
-3. Start Phase 2 (Database foundation: PostgreSQL in Docker Compose, SQLAlchemy 2.x base/session/models, and Alembic migrations).
+1. Review and commit Phase 1 & Phase 2 after approval.
+2. Start Phase 3 (Authentication: registration, Argon2 hashing, JWT login, `/api/auth/me`).
 
 ## Not yet completed
 - [x] Backend Python environment.
 - [x] FastAPI application.
-- [ ] PostgreSQL configuration.
-- [ ] SQLAlchemy models and Alembic migrations.
+- [x] PostgreSQL configuration.
+- [x] SQLAlchemy models and Alembic migrations.
 - [ ] Authentication.
 - [ ] PBAC engine and policy tests.
 - [ ] Project/member APIs.
