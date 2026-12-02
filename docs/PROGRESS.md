@@ -36,27 +36,29 @@ This file is the shared status record for the human developer, ChatGPT, and Anti
 - [x] Full backend Pytest suite passed (`30 passed`, including 14 PBAC allow/deny/edge-case tests in `backend/tests/test_policies.py`).
 - [x] Phase 5 project and membership APIs implemented (`POST/GET /api/projects`, `GET/PATCH/DELETE /api/projects/{id}`, `POST /api/projects/{id}/members`, `DELETE /api/projects/{id}/members/{user_id}`), enforcing PBAC via `authorize(...)` and `409` conflict rules.
 - [x] Full backend Pytest suite passed (`36 passed`, including 5 project/member API test suites in `backend/tests/test_projects.py`).
+- [x] Phase 6 task APIs implemented (`POST/GET /api/projects/{project_id}/tasks`, `PATCH/DELETE /api/tasks/{task_id}`, task PBAC, search/filters/pagination, and documentation).
+- [x] Phase 6 task APIs, update/delete/completion PBAC, search/filter/pagination, and task API tests implemented.
+- [x] React/Vite frontend implemented with authentication, dashboard, projects, membership, tasks, filtering, pagination, responsive layouts, and loading/error/empty states.
+- [x] Docker deployment implemented with PostgreSQL volume/health check, backend migrations/health check, frontend Nginx container, and service networking.
+- [x] Docker Compose, frontend build/tests/lint, and backend test suite verified.
+- [x] Submission README and GitHub Actions CI workflow added.
+- [x] Documentation updated: `README.md`, API docs, and deployment instructions.
 
 ## Current phase
-**Phase 5 complete — Ready for Phase 6 (Tasks)**
+**Submission preparation complete — final verification and release review remain**
 
 ## Immediate next actions
-1. Review and commit Phase 5 after approval.
-2. Start Phase 6 (Task APIs: create/list/view/update/delete, assignee membership validation, search/filters/pagination, and task PBAC).
+1. Review the final Git diff and submission checklist.
+2. Commit and push only after final approval.
 
-## Not yet completed
-- [x] Backend Python environment.
-- [x] FastAPI application.
-- [x] PostgreSQL configuration.
-- [x] SQLAlchemy models and Alembic migrations.
-- [x] Authentication.
-- [x] PBAC engine and policy tests.
-- [x] Project/member APIs.
-- [ ] Task APIs.
-- [ ] Dashboard APIs.
-- [ ] React frontend.
-- [ ] Docker Compose.
-- [ ] Final README, full tests, and submission review.
+## Remaining release work
+- [ ] Final Git diff and submission checklist review.
+- [ ] Commit and push only after explicit approval.
+
+## Verification record
+- Backend: 57 tests passed in the latest full suite.
+- Frontend: 3 API utility tests passed; production build passed; lint reported 0 errors.
+- Docker: Compose configuration validated; PostgreSQL, backend, and frontend containers started and health checks passed.
 
 ## Update protocol
 After every meaningful task, update:
