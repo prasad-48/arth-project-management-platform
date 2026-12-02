@@ -1,4 +1,4 @@
-﻿from datetime import datetime
+﻿from datetime import UTC, datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -21,6 +21,15 @@ class TaskCreateRequest(BaseModel):
         if not cleaned:
             raise ValueError("Task title must not be blank")
         return cleaned
+
+    @field_validator("due_date")
+    @classmethod
+    def normalize_due_date(cls, value: datetime | None) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
 
 class TaskResponse(BaseModel):
@@ -60,6 +69,15 @@ class TaskUpdateRequest(BaseModel):
         if not cleaned:
             raise ValueError("Task title must not be blank")
         return cleaned
+
+    @field_validator("due_date")
+    @classmethod
+    def normalize_due_date(cls, value: datetime | None) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
 
 class TaskListResponse(BaseModel):

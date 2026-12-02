@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { projectApi, taskApi } from './api/client.js'
+import { dashboardApi, projectApi, taskApi } from './api/client.js'
 import { AuthProvider, useAuth } from './context/AuthContext.jsx'
 
 const STATUS_OPTIONS = ['Todo', 'In Progress', 'Completed']
@@ -100,7 +100,13 @@ function AuthScreen() {
 
 function Dashboard() {
   const [projects, setProjects] = useState([])
-  const [stats, setStats] = useState({ projects: 0, active: 0, tasks: 0, completed: 0, pending: 0 })
+  const [stats, setStats] = useState({
+    total_projects: 0,
+    active_projects: 0,
+    total_tasks: 0,
+    completed_tasks: 0,
+    pending_tasks: 0,
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -108,30 +114,12 @@ function Dashboard() {
     setLoading(true)
     setError('')
     try {
-      const projectList = await projectApi.list()
+      const [projectList, dashboardStats] = await Promise.all([
+        projectApi.list(),
+        dashboardApi.stats(),
+      ])
       setProjects(projectList)
-      let taskCount = 0
-      let completed = 0
-      let active = 0
-
-      await Promise.all(projectList.map(async (project) => {
-        let projectTasks = []
-        let pageNumber = 1
-        let totalPages = 1
-
-        do {
-          const page = await taskApi.list(project.id, { page: pageNumber, page_size: 100 })
-          projectTasks = projectTasks.concat(page.items || [])
-          totalPages = page.total_pages || 0
-          pageNumber += 1
-        } while (pageNumber <= totalPages)
-
-        taskCount += projectTasks.length
-        completed += projectTasks.filter((task) => task.status === 'Completed').length
-        if (projectTasks.some((task) => task.status !== 'Completed')) active += 1
-      }))
-
-      setStats({ projects: projectList.length, active, tasks: taskCount, completed, pending: taskCount - completed })
+      setStats(dashboardStats)
     } catch (requestError) {
       setError(requestError.message)
     } finally {
@@ -148,11 +136,11 @@ function Dashboard() {
       {loading ? <Loading /> : (
         <>
           <section className="stats-grid">
-            <StatCard label="Projects" value={stats.projects} />
-            <StatCard label="Active projects" value={stats.active} />
-            <StatCard label="Tasks" value={stats.tasks} />
-            <StatCard label="Completed" value={stats.completed} />
-            <StatCard label="Pending" value={stats.pending} />
+            <StatCard label="Projects" value={stats.total_projects} />
+            <StatCard label="Active projects" value={stats.active_projects} />
+            <StatCard label="Tasks" value={stats.total_tasks} />
+            <StatCard label="Completed" value={stats.completed_tasks} />
+            <StatCard label="Pending" value={stats.pending_tasks} />
           </section>
           <section className="panel">
             <div className="panel-header"><h2>Recent projects</h2><button className="button button-primary" onClick={() => navigate('/projects')}>View all</button></div>
@@ -275,7 +263,7 @@ function ProjectDetail({ projectId }) {
         description: taskForm.description.trim() || null,
         assignee_id: taskForm.assignee_id ? Number(taskForm.assignee_id) : null,
         priority: taskForm.priority,
-        due_date: taskForm.due_date || null,
+        due_date: taskForm.due_date ? new Date(taskForm.due_date).toISOString() : null,
       })
       setTaskForm({ title: '', description: '', assignee_id: '', priority: 'Medium', due_date: '' })
       await loadTasks({ ...filters, page: 1 })
@@ -292,7 +280,7 @@ function ProjectDetail({ projectId }) {
         assignee_id: editingTask.assignee_id ? Number(editingTask.assignee_id) : null,
         status: editingTask.status,
         priority: editingTask.priority,
-        due_date: editingTask.due_date || null,
+        due_date: editingTask.due_date ? new Date(editingTask.due_date).toISOString() : null,
       })
       setEditingTask(null)
       await loadTasks()
@@ -369,13 +357,14 @@ function ProjectDetail({ projectId }) {
                     <label>Assignee<select value={editingTask.assignee_id || ''} onChange={(event) => setEditingTask({ ...editingTask, assignee_id: event.target.value ? Number(event.target.value) : null })}><option value="">Unassigned</option>{project.members.map((member) => <option key={member.user_id} value={member.user_id}>{member.name}</option>)}</select></label>
                     <label>Status<select value={editingTask.status} onChange={(event) => setEditingTask({ ...editingTask, status: event.target.value })}>{STATUS_OPTIONS.map((value) => <option key={value}>{value}</option>)}</select></label>
                     <label>Priority<select value={editingTask.priority} onChange={(event) => setEditingTask({ ...editingTask, priority: event.target.value })}>{PRIORITY_OPTIONS.map((value) => <option key={value}>{value}</option>)}</select></label>
+                    <label>Due date<input type="datetime-local" value={editingTask.due_date || ''} onChange={(event) => setEditingTask({ ...editingTask, due_date: event.target.value })} /></label>
                     <div className="form-actions"><button type="button" className="button button-ghost" onClick={() => setEditingTask(null)}>Cancel</button><button className="button button-primary" type="submit">Save</button></div>
                   </form>
                 ) : (
                   <>
                     <div className="task-main"><h3>{task.title}</h3><p>{task.description || 'No description'}</p></div>
                     <div className="task-meta"><StatusBadge status={task.status} /><PriorityBadge priority={task.priority} /></div>
-                    <div className="task-actions"><button type="button" className="button button-ghost" onClick={() => setEditingTask(task)}>Edit</button>{isOwner && task.status === 'Todo' && <button type="button" className="button button-danger-ghost" onClick={() => deleteTask(task)}>Delete</button>}</div>
+                    <div className="task-actions"><button type="button" className="button button-ghost" onClick={() => setEditingTask({ ...task, due_date: formatDueDateForInput(task.due_date) })}>Edit</button>{isOwner && task.status === 'Todo' && <button type="button" className="button button-danger-ghost" onClick={() => deleteTask(task)}>Delete</button>}</div>
                   </>
                 )}
               </article>
@@ -430,4 +419,12 @@ function App() {
 
 export default function RootApp() {
   return <AuthProvider><App /></AuthProvider>
+}
+
+function formatDueDateForInput(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+  return local.toISOString().slice(0, 16)
 }

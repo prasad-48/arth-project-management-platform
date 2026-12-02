@@ -66,3 +66,7 @@ export const taskApi = {
   }),
   remove: (taskId) => apiRequest(`/tasks/${taskId}`, { method: 'DELETE' }),
 }
+
+export const dashboardApi = {
+  stats: () => apiRequest('/dashboard/stats'),
+}

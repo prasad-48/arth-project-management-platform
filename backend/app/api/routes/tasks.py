@@ -72,3 +72,13 @@ def delete_task(
 ) -> None:
     """Delete a task if the current user owns the project and the task is Todo."""
     task_service.delete_task(db, current_user, task_id)
+
+
+@router.get("/tasks/{task_id}", response_model=TaskResponse)
+def get_task(
+    task_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Task:
+    """Return a task visible to a member of its project."""
+    return task_service.get_task(db, current_user, task_id)

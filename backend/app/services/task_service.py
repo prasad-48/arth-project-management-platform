@@ -185,14 +185,18 @@ def update_task(
     if "description" in updates:
         task.description = updates["description"]
     if "status" in updates:
-        task.status = updates["status"].value
+        requested_status = updates["status"].value
+    else:
+        requested_status = None
     if "priority" in updates:
         task.priority = updates["priority"].value
     if "due_date" in updates:
         task.due_date = updates["due_date"]
 
-    if updates.get("status") is not None and updates["status"].value == "Completed":
-        authorize(current_user, PolicyAction.TASK_COMPLETE, task)
+    if requested_status is not None:
+        if requested_status == "Completed":
+            authorize(current_user, PolicyAction.TASK_COMPLETE, task)
+        task.status = requested_status
 
     db.commit()
     db.refresh(task)
@@ -209,3 +213,14 @@ def delete_task(
     authorize(current_user, PolicyAction.TASK_DELETE, task)
     db.delete(task)
     db.commit()
+
+
+def get_task(
+    db: Session,
+    current_user: User,
+    task_id: int,
+) -> Task:
+    """Return a task if the current user is a member of its project."""
+    task = _get_task_or_404(db, task_id)
+    authorize(current_user, PolicyAction.PROJECT_READ, task.project)
+    return task

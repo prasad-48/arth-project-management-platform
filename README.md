@@ -26,9 +26,9 @@ Nginx :3000 -> /api proxy -> FastAPI :8000
 - Register, login, logout, and JWT-protected API access
 - Project creation, listing, details, editing, and deletion
 - Project-member addition/removal
-- Task creation, editing, reassignment, status changes, completion, and deletion
+- Task creation, editing, reassignment, optional due dates, status changes, completion, and deletion
 - Task title/description search, status/priority filters, and pagination
-- Dashboard totals derived from accessible projects and tasks
+- Dashboard totals returned by `GET /api/dashboard/stats`, scoped to accessible projects and tasks
 - Centralized PBAC decisions in the backend policy engine
 
 ## Local setup
@@ -156,14 +156,20 @@ Core endpoints include:
 - `GET/POST /api/projects/{project_id}/members`
 - `DELETE /api/projects/{project_id}/members/{user_id}`
 - `GET/POST /api/projects/{project_id}/tasks`
-- `PATCH/DELETE /api/tasks/{task_id}`
+- `GET/PATCH/DELETE /api/tasks/{task_id}`
+- `GET /api/dashboard/stats`
+
+### Task detail and dashboard responses
+
+- `GET /api/tasks/{task_id}` returns the complete task, including project ID, creator ID, assignee ID, title, description, status, priority, optional due date, and timestamps. Project members can retrieve it; non-members receive `403`, and missing tasks return `404`.
+- `GET /api/dashboard/stats` returns `total_projects`, `active_projects`, `total_tasks`, `completed_tasks`, and `pending_tasks` for the authenticated user's visible projects.
 
 ## Assumptions and trade-offs
 
-- Project activity is derived from tasks: a project is active when it has at least one task not in `Completed` status.
-- The dashboard is derived by the frontend from visible projects and paginated task data; the backend does not expose a separate dashboard statistics endpoint.
+- `GET /api/dashboard/stats` counts only projects and tasks visible to the authenticated user. A project is active when it has at least one task whose status is not `Completed`; projects with no tasks or only completed tasks are inactive.
 - Task status values are `Todo`, `In Progress`, and `Completed`; priorities are `Low`, `Medium`, and `High`.
 - Task completion requires an assignee and non-empty title and description.
+- Task due dates are optional and represented as timezone-aware UTC datetimes in API responses.
 - Assignees must already be members of the project.
 - PostgreSQL port `5432`, backend port `8000`, and frontend port `3000` are exposed for local development.
 - The implementation uses a modular monolith rather than separate backend microservices.

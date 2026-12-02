@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.session import get_db
 from app.main import app
-from app.models import User
+from app.models import Task, User
 from app.policies import AuthorizationError
 from app.schemas.task import TaskCreateRequest
 from app.services.task_service import create_task, list_project_tasks
@@ -649,6 +649,124 @@ def test_task_completion_api_positive_and_negative_pbac(
     ).status_code == 403
 
 
+def test_task_completion_api_denial_preserves_status(
+    task_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """Non-members and incomplete tasks cannot complete; denied requests preserve Todo status."""
+    client, session_factory = task_client
+    _, owner_headers = _register_and_login(
+        client, name="Owner", email="completion-state-owner@example.com"
+    )
+    assignee_id, assignee_headers = _register_and_login(
+        client, name="Assignee", email="completion-state-assignee@example.com"
+    )
+    _, outsider_headers = _register_and_login(
+        client, name="Outsider", email="completion-state-outsider@example.com"
+    )
+    project_id = _create_project(client, owner_headers, "Completion State Project")
+    _add_member(client, owner_headers, project_id, assignee_id)
+
+    valid = client.post(
+        f"/api/projects/{project_id}/tasks",
+        headers=owner_headers,
+        json={
+            "title": "Valid complete task",
+            "description": "Valid description",
+            "assignee_id": assignee_id,
+        },
+    )
+    assert valid.status_code == 201
+    valid_task_id = valid.json()["id"]
+
+    outsider_denied = client.patch(
+        f"/api/tasks/{valid_task_id}",
+        headers=outsider_headers,
+        json={"status": "Completed"},
+    )
+    assert outsider_denied.status_code == 403
+
+    outsider_detail = client.get(
+        f"/api/tasks/{valid_task_id}",
+        headers=owner_headers,
+    )
+    assert outsider_detail.status_code == 200
+    assert outsider_detail.json()["status"] == "Todo"
+
+    with session_factory() as db:
+        task = db.get(__import__("app.models", fromlist=["Task"]).Task, valid_task_id)
+        assert task is not None
+        task.description = None
+        db.commit()
+
+    missing_description = client.patch(
+        f"/api/tasks/{valid_task_id}",
+        headers=assignee_headers,
+        json={"status": "Completed"},
+    )
+    assert missing_description.status_code == 403
+
+    missing_description_detail = client.get(
+        f"/api/tasks/{valid_task_id}",
+        headers=owner_headers,
+    )
+    assert missing_description_detail.status_code == 200
+    assert missing_description_detail.json()["status"] == "Todo"
+
+    with session_factory() as db:
+        task = db.get(__import__("app.models", fromlist=["Task"]).Task, valid_task_id)
+        assert task is not None
+        task.title = ""
+        db.commit()
+
+    missing_title = client.patch(
+        f"/api/tasks/{valid_task_id}",
+        headers=assignee_headers,
+        json={"status": "Completed"},
+    )
+    assert missing_title.status_code == 403
+
+    missing_title_detail = client.get(
+        f"/api/tasks/{valid_task_id}",
+        headers=owner_headers,
+    )
+    assert missing_title_detail.status_code == 200
+    assert missing_title_detail.json()["status"] == "Todo"
+
+    with session_factory() as db:
+        task = db.get(__import__("app.models", fromlist=["Task"]).Task, valid_task_id)
+        assert task is not None
+        task.title = "Valid complete task"
+        task.description = "Valid description"
+        db.commit()
+
+    creator_completed = client.patch(
+        f"/api/tasks/{valid_task_id}",
+        headers=owner_headers,
+        json={"status": "Completed"},
+    )
+    assert creator_completed.status_code == 200
+    assert creator_completed.json()["status"] == "Completed"
+
+    assigned_task = client.post(
+        f"/api/projects/{project_id}/tasks",
+        headers=owner_headers,
+        json={
+            "title": "Assignee completion",
+            "description": "Valid description",
+            "assignee_id": assignee_id,
+        },
+    )
+    assert assigned_task.status_code == 201
+
+    assignee_completed = client.patch(
+        f"/api/tasks/{assigned_task.json()['id']}",
+        headers=assignee_headers,
+        json={"status": "Completed"},
+    )
+    assert assignee_completed.status_code == 200
+    assert assignee_completed.json()["status"] == "Completed"
+
+
 def test_task_delete_api_owner_todo_only(
     task_client: tuple[TestClient, sessionmaker[Session]],
 ) -> None:
@@ -880,3 +998,119 @@ def test_task_filtering_api_requires_member_and_authentication(
         headers=outsider_headers,
         params={"status": "Todo"},
     ).status_code == 403
+
+
+def test_task_detail_api_member_success_and_outsider_denied(
+    task_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """Project members can retrieve complete task details; outsiders receive 403."""
+    client, _ = task_client
+    _, owner_headers = _register_and_login(
+        client, name="Owner", email="detail-owner@example.com"
+    )
+    member_id, member_headers = _register_and_login(
+        client, name="Member", email="detail-member@example.com"
+    )
+    _, outsider_headers = _register_and_login(
+        client, name="Outsider", email="detail-outsider@example.com"
+    )
+    project_id = _create_project(client, owner_headers, "Detail Project")
+    _add_member(client, owner_headers, project_id, member_id)
+
+    created = client.post(
+        f"/api/projects/{project_id}/tasks",
+        headers=owner_headers,
+        json={
+            "title": "Detailed task",
+            "description": "Complete task response",
+            "assignee_id": member_id,
+            "priority": "High",
+        },
+    )
+    assert created.status_code == 201
+    task_id = created.json()["id"]
+
+    member_detail = client.get(
+        f"/api/tasks/{task_id}",
+        headers=member_headers,
+    )
+    assert member_detail.status_code == 200
+    detail = member_detail.json()
+    assert detail["id"] == task_id
+    assert detail["project_id"] == project_id
+    assert detail["creator_id"] != member_id
+    assert detail["assignee_id"] == member_id
+    assert detail["title"] == "Detailed task"
+    assert detail["description"] == "Complete task response"
+    assert detail["status"] == "Todo"
+    assert detail["priority"] == "High"
+    assert detail["due_date"] is None
+    assert detail["created_at"]
+    assert detail["updated_at"]
+
+    outsider_detail = client.get(
+        f"/api/tasks/{task_id}",
+        headers=outsider_headers,
+    )
+    assert outsider_detail.status_code == 403
+
+
+def test_task_detail_api_nonexistent_returns_404(
+    task_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """A nonexistent task returns 404."""
+    client, _ = task_client
+    _, owner_headers = _register_and_login(
+        client, name="Owner", email="detail-missing-owner@example.com"
+    )
+
+    missing = client.get(
+        "/api/tasks/999999",
+        headers=owner_headers,
+    )
+    assert missing.status_code == 404
+
+
+def test_task_due_date_create_update_clear_and_api_response(
+    task_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """Create, update, clear, and return task due dates through the API."""
+    client, _ = task_client
+    _, owner_headers = _register_and_login(
+        client, name="Owner", email="due-date-owner@example.com"
+    )
+    project_id = _create_project(client, owner_headers, "Due Date Project")
+
+    created = client.post(
+        f"/api/projects/{project_id}/tasks",
+        headers=owner_headers,
+        json={"title": "Due date task", "due_date": "2026-12-31T10:30:00Z"},
+    )
+    assert created.status_code == 201
+    created_data = created.json()
+    task_id = created_data["id"]
+    assert created_data["due_date"] is not None
+    assert created_data["due_date"].startswith("2026-12-31T10:30:00")
+
+    detail = client.get(f"/api/tasks/{task_id}", headers=owner_headers)
+    assert detail.status_code == 200
+    assert detail.json()["due_date"] is not None
+    assert detail.json()["due_date"].startswith("2026-12-31T10:30:00")
+
+    updated = client.patch(
+        f"/api/tasks/{task_id}",
+        headers=owner_headers,
+        json={"due_date": "2027-01-15T15:45:00+00:00"},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["due_date"] is not None
+    assert updated.json()["due_date"].startswith("2027-01-15T15:45:00")
+
+    cleared = client.patch(
+        f"/api/tasks/{task_id}",
+        headers=owner_headers,
+        json={"due_date": None},
+    )
+    assert cleared.status_code == 200
+    assert cleared.status_code == 200
+    assert cleared.json()["due_date"] is None
