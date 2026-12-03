@@ -1,5 +1,7 @@
 # ARTH Project Management Platform
 
+## Project overview
+
 ARTH is a full-stack project and task management application built for a Python full-stack assignment. It provides JWT authentication, project membership, centralized policy-based access control (PBAC), task workflows, search/filter/pagination, and a responsive React interface.
 
 ## Architecture
@@ -14,6 +16,8 @@ Nginx :3000 -> /api proxy -> FastAPI :8000
                                v
                          PostgreSQL :5432
 ```
+
+### Technology choices
 
 - **Frontend:** React 19, Vite, JavaScript, plain CSS
 - **Backend:** FastAPI, SQLAlchemy 2, Pydantic, Alembic, PyJWT, Argon2
@@ -53,7 +57,7 @@ Open:
 - ReDoc: http://localhost:8000/redoc
 - PostgreSQL: `localhost:5432`
 
-Docker Compose waits for PostgreSQL health before starting the backend. The backend container runs Alembic migrations before starting Uvicorn.
+Docker Compose waits for PostgreSQL health before starting the backend. The backend container runs `alembic upgrade head` before starting Uvicorn, so a fresh database receives the full schema automatically. To start from a clean database, run `docker compose down -v` before `docker compose up --build`.
 
 Stop containers:
 
@@ -145,7 +149,7 @@ Unknown actions and malformed resources are denied by default.
 
 ## API summary
 
-FastAPI exposes interactive documentation at `/docs` and `/redoc`.
+FastAPI exposes interactive documentation at `/docs` and `/redoc`. Protected endpoints expect `Authorization: Bearer <access_token>`; common responses include `401` for unauthenticated requests, `403` for PBAC denial, `404` for missing resources, `409` for conflicts, and `422` for validation errors.
 
 Core endpoints include:
 
@@ -169,7 +173,7 @@ Core endpoints include:
 ## Assumptions and trade-offs
 
 - `GET /api/dashboard/stats` counts only projects and tasks visible to the authenticated user. A project is active when it has at least one task whose status is not `Completed`; projects with no tasks or only completed tasks are inactive.
-- Task status values are `Todo`, `In Progress`, and `Completed`; priorities are `Low`, `Medium`, and `High`.
+- Task status values are `Todo`, `In Progress`, and `Completed`; priorities are `Low`, `Medium`, and `High`. `pending_tasks` is calculated as total tasks minus completed tasks.
 - Task completion requires an assignee and non-empty title and description.
 - Task due dates are optional and represented as timezone-aware UTC datetimes in API responses.
 - Assignees must already be members of the project.
