@@ -1,6 +1,6 @@
 # Project Progress Tracker
 
-This file is the shared status record for the human developer, ChatGPT, and Antigravity.
+
 
 ## Current repository state
 - Repository: `https://github.com/prasad-48/arth-project-management-platform`
