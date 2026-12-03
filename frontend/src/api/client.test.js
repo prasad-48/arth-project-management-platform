@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { apiRequest, dashboardApi, taskApi } from './client.js'
+import { apiRequest, dashboardApi, resolveApiBaseUrl, taskApi } from './client.js'
 
 test('apiRequest includes JSON body and exposes response data', async () => {
   const originalFetch = globalThis.fetch
@@ -130,4 +130,12 @@ test('taskApi.create and update send due-date values and null clearing', async (
   } finally {
     globalThis.fetch = originalFetch
   }
+})
+
+test('resolveApiBaseUrl uses Vite environment or local fallback', () => {
+  assert.equal(
+    resolveApiBaseUrl({ VITE_API_BASE_URL: 'https://api.example.com/api' }),
+    'https://api.example.com/api',
+  )
+  assert.equal(resolveApiBaseUrl({}), '/api')
 })

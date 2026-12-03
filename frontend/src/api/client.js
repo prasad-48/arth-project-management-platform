@@ -1,4 +1,8 @@
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || '/api'
+export function resolveApiBaseUrl(env = import.meta.env) {
+  return env?.VITE_API_BASE_URL || '/api'
+}
+
+const API_BASE_URL = resolveApiBaseUrl()
 
 function getToken() {
   return typeof localStorage === 'undefined' ? null : localStorage.getItem('arth_access_token')

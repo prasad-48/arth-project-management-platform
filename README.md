@@ -121,6 +121,8 @@ Copy `.env.example` to `.env` and replace placeholders for non-development use.
 | `JWT_SECRET_KEY` | JWT signing secret; must be strong and at least 32 characters in production |
 | `JWT_ALGORITHM` | JWT signing algorithm |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT lifetime in minutes |
+| `CORS_ORIGINS` | Comma-separated frontend origins; wildcard origins are rejected in production |
+| `VITE_API_BASE_URL` | Frontend build-time API base URL; falls back to `/api` locally |
 
 Compose automatically uses its `db` service hostname and never requires `DATABASE_URL` for container networking. Do not commit `.env` or real credentials.
 
@@ -173,3 +175,13 @@ Core endpoints include:
 - Assignees must already be members of the project.
 - PostgreSQL port `5432`, backend port `8000`, and frontend port `3000` are exposed for local development.
 - The implementation uses a modular monolith rather than separate backend microservices.
+
+## Render deployment
+
+- Create Render PostgreSQL 16 and use its internal SQLAlchemy URL for `DATABASE_URL`, replacing `postgresql://` with `postgresql+psycopg://` if needed.
+- Create a Docker Web Service for the backend with Root Directory `backend`, Dockerfile Path `./Dockerfile`, health check `/health`, and port `8000`.
+- Set backend `APP_ENV=production`, `DEBUG=false`, `DATABASE_URL`, a strong `JWT_SECRET_KEY`, `JWT_ALGORITHM=HS256`, `ACCESS_TOKEN_EXPIRE_MINUTES=60`, and `CORS_ORIGINS` to the deployed frontend origin(s).
+- Create a Static Site for the frontend with Root Directory `frontend`, Build Command `npm ci && npm run build`, and Publish Directory `dist`.
+- Set frontend build-time `VITE_API_BASE_URL=https://YOUR-BACKEND.onrender.com/api` and configure Render to rewrite `/*` to `/index.html` for SPA routes.
+
+The backend Docker startup runs migrations and then starts Uvicorn on Render's `PORT`, falling back to `8000` locally.

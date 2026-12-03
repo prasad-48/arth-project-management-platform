@@ -59,3 +59,37 @@ def test_production_accepts_valid_jwt_secret() -> None:
     )
     assert cfg.app_env == "production"
     assert len(cfg.jwt_secret_key) >= 32
+
+
+def test_cors_origins_parse_comma_separated_values() -> None:
+    """CORS_ORIGINS accepts a comma-separated frontend origin list."""
+    cfg = Settings(
+        _env_file=None,
+        cors_origins="https://app.example.com, https://admin.example.com",
+    )
+    assert cfg.cors_origins == [
+        "https://app.example.com",
+        "https://admin.example.com",
+    ]
+
+
+def test_production_rejects_wildcard_cors_origin() -> None:
+    """Production rejects wildcard CORS origins."""
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            jwt_secret_key="prod_super_secret_key_with_sufficient_entropy_12345",
+            cors_origins="*",
+        )
+
+
+def test_production_accepts_explicit_cors_origins() -> None:
+    """Production accepts an explicit frontend origin list."""
+    cfg = Settings(
+        _env_file=None,
+        app_env="production",
+        jwt_secret_key="prod_super_secret_key_with_sufficient_entropy_12345",
+        cors_origins="https://app.example.com",
+    )
+    assert cfg.cors_origins == ["https://app.example.com"]
