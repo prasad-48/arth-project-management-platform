@@ -7,7 +7,7 @@
 - Local path (Windows): `C:\\Users\\rashm\\arth-project-management-platform`
 - Default branch: `main`
 - Stack: FastAPI + React/Vite JavaScript + PostgreSQL + SQLAlchemy 2 + Alembic + JWT + Argon2 + Pytest + Docker Compose.
-- Working environment: Windows PowerShell + VS Code / Antigravity IDE.
+- Working environment: Windows PowerShell + VS Code IDE.
 - Work style: guided, one step at a time; explain commands and verify outputs.
 
 ## Completed
